@@ -1,0 +1,15 @@
+{
+  "name": "georesq-ai",
+  "version": "1.0.0",
+  "description": "GeoResQ AI - Google-Powered Agentic Disaster Assessment & Emergency Response Platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/agents.test.js"
+  },
+  "dependencies": {
+    "@google/genai": "^0.12.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

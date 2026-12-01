@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoResQ AI | Disaster Assessment & Emergency Response Platform</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">GQ</div>
+      <div>
+        <h1>GeoResQ AI</h1>
+        <p class="subtitle">Agentic Disaster Intelligence &bull; Google AI + ISRO DMSP Aligned</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <select id="scenarioSelect" aria-label="Select Simulation Scenario">
+        <option value="flood">Sample: Coastal Flood (Chennai)</option>
+        <option value="earthquake">Sample: Seismic Damage (Kutch)</option>
+      </select>
+      <button id="demoBtn" class="btn btn-primary" type="button">
+        Run Sample Simulation
+      </button>
+    </div>
+  </header>
+
+  <main class="container" role="main">
+    <div id="transparencyBanner" class="banner" role="status" aria-live="polite">
+      Operational Ready: Upload UAV/Satellite imagery or run a Sample Simulation. Simulated coordinates are explicitly labeled.
+    </div>
+
+    <!-- KPI Summary Strip -->
+    <section class="kpi-grid" aria-label="Mission Key Metrics">
+      <div class="kpi-card">
+        <span class="kpi-label">Detected People</span>
+        <strong class="kpi-value" id="kpiPeople">0</strong>
+        <span class="kpi-sub">CV Agent Class 01</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Detected Vehicles</span>
+        <strong class="kpi-value" id="kpiVehicles">0</strong>
+        <span class="kpi-sub">CV Agent Class 02</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Detected Buildings</span>
+        <strong class="kpi-value" id="kpiBuildings">0</strong>
+        <span class="kpi-sub">CV Agent Class 03</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Damage Severity</span>
+        <strong class="kpi-value severity-tag" id="kpiSeverity">--</strong>
+        <span class="kpi-sub" id="kpiArea">Affected Area: --</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Georef Error Est.</span>
+        <strong class="kpi-value" id="kpiError">--</strong>
+        <span class="kpi-sub">Target &le; 10.0m</span>
+      </div>
+    </section>
+
+    <!-- 6-Agent Connected Pipeline -->
+    <section class="card" aria-labelledby="agents-heading">
+      <div class="card-header">
+        <h2 id="agents-heading">6-Agent Connected Orchestration Pipeline</h2>
+        <span class="pill">Centralized JSON State Handoff</span>
+      </div>
+      <div class="agent-grid" id="agentPipeline">
+        <div class="agent-step" data-agent="1"><span class="step-num">01</span><strong>Imagery Intake</strong><small>Metadata &amp; Validation</small></div>
+        <div class="agent-step" data-agent="2"><span class="step-num">02</span><strong>Computer Vision</strong><small>Object &amp; BBox Inference</small></div>
+        <div class="agent-step" data-agent="3"><span class="step-num">03</span><strong>Damage Assessment</strong><small>Severity &amp; Area m&sup2;</small></div>
+        <div class="agent-step" data-agent="4"><span class="step-num">04</span><strong>Georeferencing</strong><small>GNSS + Intrinsics</small></div>
+        <div class="agent-step" data-agent="5"><span class="step-num">05</span><strong>Spatial Intelligence</strong><small>Roads &amp; Facilities</small></div>
+        <div class="agent-step" data-agent="6"><span class="step-num">06</span><strong>Emergency Response</strong><small>Explainable Dispatch</small></div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Mission Intake + Annotated Canvas -->
+    <div class="grid-two">
+      <section class="card" aria-labelledby="intake-heading">
+        <h2 id="intake-heading">Mission Intake &amp; Sensor Telemetry</h2>
+        <form id="missionForm">
+          <label for="mediaInput">Upload UAV / Satellite Image (JPG, PNG, WEBP) or Video Frame</label>
+          <input id="mediaInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" />
+
+          <div class="form-row">
+            <div>
+              <label for="locationName">Sector / Mission Location</label>
+              <input id="locationName" type="text" value="Adyar Coastal Flood Sector, Chennai" required />
+            </div>
+            <div>
+              <label for="sensorType">Platform / Sensor</label>
+              <select id="sensorType">
+                <option value="UAV Optical RGB (Edge Ready)">UAV Optical RGB (Edge Ready)</option>
+                <option value="ISRO Cartosat / EOS Optical">ISRO Cartosat / EOS Optical</option>
+                <option value="ISRO RISAT SAR (All-Weather)">ISRO RISAT SAR (All-Weather)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="latitude">GNSS Latitude</label>
+              <input id="latitude" type="number" step="0.0001" value="13.0067" required />
+            </div>
+            <div>
+              <label for="longitude">GNSS Longitude</label>
+              <input id="longitude" type="number" step="0.0001" value="80.2565" required />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div>
+              <label for="altitudeM">UAV Altitude (m)</label>
+              <input id="altitudeM" type="number" value="110" min="10" max="10000" required />
+            </div>
+            <div>
+              <label for="focalLengthMm">Focal Length (mm)</label>
+              <input id="focalLengthMm" type="number" value="24" min="4" max="300" required />
+            </div>
+          </div>
+
+          <button id="analyzeBtn" class="btn btn-primary full-width" type="submit">
+            Execute 6-Agent Assessment
+          </button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="vision-heading">
+        <div class="card-header">
+          <h2 id="vision-heading">Annotated Detection Overlay</h2>
+          <button id="downloadImgBtn" class="btn btn-outline btn-small" type="button" disabled>
+            Download Annotated PNG
+          </button>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="annotatedCanvas" width="640" height="360" aria-label="Annotated disaster imagery canvas"></canvas>
+        </div>
+        <div class="legend-row">
+          <span><i class="dot dot-person"></i> Person</span>
+          <span><i class="dot dot-vehicle"></i> Vehicle</span>
+          <span><i class="dot dot-building"></i> Building</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Analytics Bar Charts Section -->
+    <section class="card" aria-labelledby="analytics-heading">
+      <div class="card-header">
+        <h2 id="analytics-heading">Disaster Telemetry &amp; Risk Analytics</h2>
+        <span class="pill">Quantitative Decision Support</span>
+      </div>
+      <div class="grid-three">
+        <div class="chart-box">
+          <h3>Detected Object Distribution</h3>
+          <div id="objectBarChart" class="bar-chart" role="img" aria-label="Bar chart of detected objects"></div>
+        </div>
+        <div class="chart-box">
+          <h3>Sector Risk Index (0–100)</h3>
+          <div id="sectorBarChart" class="bar-chart" role="img" aria-label="Bar chart of sector risk scores"></div>
+        </div>
+        <div class="chart-box">
+          <h3>Structural Damage Breakdown (%)</h3>
+          <div id="damageBarChart" class="bar-chart" role="img" aria-label="Bar chart of structural damage breakdown"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Map + Explainable Response -->
+    <div class="grid-two">
+      <section class="card" aria-labelledby="map-heading">
+        <div class="card-header">
+          <h2 id="map-heading">Post-Mission Geospatial Map</h2>
+          <div class="btn-group">
+            <a id="gmapsLink" class="btn btn-outline btn-small" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
+              Google Maps
+            </a>
+            <a class="btn btn-outline btn-small" href="https://earthengine.google.com/" target="_blank" rel="noopener noreferrer">
+              Earth Engine
+            </a>
+          </div>
+        </div>
+        <div id="map" role="region" aria-label="Interactive disaster map"></div>
+        <p id="spatialSummary" class="muted-note">Run an assessment to inspect road accessibility, hospitals, and relief shelters.</p>
+      </section>
+
+      <section class="card" aria-labelledby="response-heading">
+        <h2 id="response-heading">Explainable Emergency Response Plan</h2>
+        <div id="damageBox" class="damage-box">
+          <strong>Multi-Temporal &amp; Infrastructure Summary:</strong>
+          <span id="damageText">Awaiting assessment execution...</span>
+        </div>
+        <div id="recommendationsList" class="rec-list" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- Georeferenced Detection Records Table -->
+    <section class="card" aria-labelledby="records-heading">
+      <div class="card-header">
+        <h2 id="records-heading">Georeferenced Detection Records</h2>
+        <div class="btn-group">
+          <button id="exportGeoJsonBtn" class="btn btn-outline btn-small" type="button" disabled>Export GeoJSON</button>
+          <button id="exportCsvBtn" class="btn btn-outline btn-small" type="button" disabled>Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Class</th>
+              <th>Confidence</th>
+              <th>BBox [ymin,xmin,ymax,xmax]</th>
+              <th>Estimated Lat, Lng</th>
+              <th>Uncertainty</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody">
+            <tr><td colspan="7" class="empty-cell">No records yet. Run Sample Simulation or upload imagery.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="/app.js"></script>
+</body>
+</html>
